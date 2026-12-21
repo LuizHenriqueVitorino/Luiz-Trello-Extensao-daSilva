@@ -1,17 +1,20 @@
 function startDomObserver(callback) {
-    let observer;
-
-    observer = new MutationObserver(() => {
-        observer.disconnect();
-
+    let scheduled = false;
+    const observer = new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
         setTimeout(() => {
+            scheduled = false;
             callback();
-            startDomObserver(callback);
-        }, 300);
+        }, 150);
     });
 
     observer.observe(document.body, {
         childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'],
         subtree: true
     });
+    return observer;
 }
