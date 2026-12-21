@@ -9,7 +9,7 @@ This extension is ideal for agile teams, personal Kanban boards, and anyone who 
 ## Features
 
 - Automatically sums points and worked hours per Trello column
-- Supports integer and decimal values
+- Supports integer and decimal values with a dot or comma
 - Updates totals dynamically as cards change
 - Respects active Trello filters (only visible cards are counted)
 - Works entirely locally in the browser
@@ -28,6 +28,7 @@ Use parentheses ( ) anywhere in the card title to define points.
 Examples:
 - (2) Implement login
 - (1.5) Refactor API
+- (1,5) Refactor API
 - (0.5) Minor UI fix
 
 ### Worked Hours
@@ -37,7 +38,10 @@ Use brackets [ ] anywhere in the card title to define worked hours.
 Examples:
 - [3] Setup environment
 - [1.75] Bug fixing
+- [1,75] Bug fixing
 - [0.5] Quick review
+
+Both decimal separators can be used on the same board. Metrics are displayed with a dot. Thousands separators are not supported.
 
 ### Combined Example
 
