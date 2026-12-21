@@ -16,3 +16,16 @@
     font-weight: bold;
     font-size: 13px;
 }
+/* Preserve the original title for Trello's own updates. */
+.trello-metrics-original {
+    display: none !important;
+}
+
+.trello-card-presentation,
+.trello-card-clean-title {
+    display: block;
+}
+
+.trello-card-presentation[hidden] {
+    display: none;
+}

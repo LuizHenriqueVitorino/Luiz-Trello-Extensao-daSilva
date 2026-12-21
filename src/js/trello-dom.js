@@ -1,89 +1,108 @@
-function processCardVisual(card) {
-    const currentText = card.innerText.trim();
-    
-    // 1. Verificação de segurança: se o texto contém nossos ícones, 
-    // não tratamos como texto original para não estragar o Regex
-    if (currentText.includes('🧮') || currentText.includes('⏳')) {
-        return;
-    }
+const cardPresentations = new WeakMap();
+const presentationOwners = new WeakMap();
 
-    const pointsMatch = currentText.match(/\((\d+(?:\.\d+)?)\)/);
-    const points = pointsMatch ? pointsMatch[1] : null;
-
-    const hoursMatch = currentText.match(/\[(\d+(?:\.\d+)?)\]/);
-    const hours = hoursMatch ? hoursMatch[1] : null;
-
-    // Se não tem métricas no texto atual, mas já processamos antes, 
-    // precisamos garantir que o originalText exista para o calculador
-    if (!points && !hours) {
-        if (!card.dataset.originalText) {
-            card.dataset.originalText = currentText;
-        }
-        card.dataset.metricsRendered = "true";
-        return;
-    }
-
-    // Guardamos o texto COM as métricas para o calculator.js usar na soma total
-    card.dataset.originalText = currentText;
-
-    // 2. Limpeza do título (remove parênteses e colchetes)
-    const cleanTitle = currentText
-        .replace(/\(\d+(?:\.\d+)?\)/g, "")
-        .replace(/\[\d+(?:\.\d+)?\]/g, "")
-        .trim();
-
-    // 3. Atualização do DOM
-    card.innerText = cleanTitle;
-
-    const existingMetrics = card.querySelector(".trello-card-metrics");
-    if (existingMetrics) existingMetrics.remove();
-
-    const metricsLine = document.createElement("div");
-    metricsLine.className = "trello-card-metrics";
-
+function formatMetrics(points, hours) {
     const parts = [];
-    if (points && Number(points) !== 0) parts.push(`🧮 ${points} pts`);
-    if (hours && Number(hours) !== 0) parts.push(`⏳ ${hours} h`);
+    if (points > 0) parts.push(`🧮 ${points} pts`);
+    if (hours > 0) parts.push(`⏳ ${hours} h`);
+    return parts.join('  ');
+}
 
-    metricsLine.textContent = parts.join("  ");
-    card.appendChild(metricsLine);
+function removeCardPresentation(card) {
+    const presentation = cardPresentations.get(card);
+    if (presentation) {
+        presentation.remove();
+        cardPresentations.delete(card);
+    }
+    if (card.classList.contains('trello-metrics-original')) {
+        card.classList.remove('trello-metrics-original');
+    }
+}
 
-    card.dataset.metricsRendered = "true";
+function processCardVisual(card) {
+    // Keep Trello's title intact so subsequent edits remain observable.
+    const title = card.textContent.trim();
+    const metrics = parseCardMetrics(title);
+    if (!metrics.hasMetrics) {
+        removeCardPresentation(card);
+        return;
+    }
+
+    const cleanTitle = title
+        .replace(/\(\d+(?:\.\d+)?\)/g, '')
+        .replace(/\[\d+(?:\.\d+)?\]/g, '')
+        .trim();
+    const metricText = formatMetrics(metrics.points, metrics.hours);
+    let presentation = cardPresentations.get(card);
+    if (!presentation || presentation.parentNode !== card.parentNode) {
+        if (presentation) presentation.remove();
+        presentation = document.createElement('span');
+        presentation.className = 'trello-card-presentation';
+        const name = document.createElement('span');
+        name.className = 'trello-card-clean-title';
+        const badge = document.createElement('span');
+        badge.className = 'trello-card-metrics';
+        presentation.append(name, badge);
+        presentationOwners.set(presentation, card);
+        cardPresentations.set(card, presentation);
+        card.after(presentation);
+    }
+    if (!card.classList.contains('trello-metrics-original')) {
+        card.classList.add('trello-metrics-original');
+    }
+    const name = presentation.querySelector('.trello-card-clean-title');
+    const badge = presentation.querySelector('.trello-card-metrics');
+    const hidden = isExplicitlyHidden(card);
+    if (presentation.hidden !== hidden) presentation.hidden = hidden;
+    if (name.textContent !== cleanTitle) name.textContent = cleanTitle;
+    if (badge.textContent !== metricText) badge.textContent = metricText;
+}
+
+function isExplicitlyHidden(card) {
+    return card.hidden || card.getAttribute('aria-hidden') === 'true' ||
+        card.style.display === 'none' || card.style.visibility === 'hidden';
+}
+
+function isVisibleCard(card) {
+    if (isExplicitlyHidden(card)) return false;
+    const presentation = cardPresentations.get(card);
+    const element = presentation && presentation.isConnected ? presentation : card;
+    return element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility !== 'hidden';
 }
 
 function getVisibleCardTexts(listElement) {
-    const cards = Array.from(listElement.querySelectorAll('[data-testid="card-name"]'));
-    
-    return cards
-        .filter(card => card.offsetParent !== null)
+    return Array.from(listElement.querySelectorAll('[data-testid="card-name"]'))
         .map(card => {
-            // Processa o visual do cartão (isso preenche o dataset.originalText)
             processCardVisual(card);
-
-            // Retorna o texto original (com os números) para o calculator.js fazer a soma
-            return card.dataset.originalText || card.innerText;
-        });
+            return card;
+        })
+        .filter(isVisibleCard)
+        .map(card => card.textContent.trim());
 }
 
 function updateListHeader(listElement, totalPoints, totalHours) {
     const listTitle = listElement.querySelector('[data-testid="list-name"]');
     if (!listTitle) return;
-
-    let existingCounter = listTitle.querySelector('.trello-points-hours');
-    if (existingCounter) {
-        existingCounter.remove();
+    let badge = listTitle.querySelector('.trello-points-hours');
+    const text = formatMetrics(totalPoints, totalHours);
+    if (!text) {
+        if (badge) badge.remove();
+        return;
     }
-
-    // Só adiciona o badge se houver valores maiores que zero
-    if (totalPoints > 0 || totalHours > 0) {
-        const badge = document.createElement('span');
+    if (!badge) {
+        badge = document.createElement('span');
         badge.className = 'trello-points-hours';
-
-        const parts = [];
-        if (totalPoints > 0) parts.push(`🧮 ${totalPoints} pts`);
-        if (totalHours > 0) parts.push(`⏳ ${totalHours} h`);
-        
-        badge.textContent = parts.join("  ");
         listTitle.appendChild(badge);
     }
+    if (badge.textContent !== text) badge.textContent = text;
+}
+
+function removeOrphanPresentations() {
+    document.querySelectorAll('.trello-card-presentation').forEach(presentation => {
+        const owner = presentationOwners.get(presentation);
+        if (!owner || !owner.isConnected || owner.parentNode !== presentation.parentNode) {
+            presentation.remove();
+        }
+    });
 }
