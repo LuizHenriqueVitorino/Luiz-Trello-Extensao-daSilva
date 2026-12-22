@@ -29,8 +29,8 @@ function processCardVisual(card) {
     }
 
     const cleanTitle = title
-        .replace(/\(\d+(?:\.\d+)?\)/g, '')
-        .replace(/\[\d+(?:\.\d+)?\]/g, '')
+        .replace(new RegExp(METRIC_PATTERNS.points.source, 'g'), '')
+        .replace(new RegExp(METRIC_PATTERNS.hours.source, 'g'), '')
         .trim();
     const metricText = formatMetrics(metrics.points, metrics.hours);
     let presentation = cardPresentations.get(card);

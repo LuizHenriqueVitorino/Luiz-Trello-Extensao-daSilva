@@ -112,6 +112,34 @@ test('sums decimals and handles missing metrics', () => {
     assert.equal(result.totalHours, 3.5);
 });
 
+test('accepts comma and dot decimals together', () => {
+    const { context } = setup();
+    const result = context.calculatePointsAndHours([
+        '(0,1) A [1,75]', '(0.2) B [0.25]', '(1,5) C [2]'
+    ]);
+    assert.equal(result.totalPoints, 1.8);
+    assert.equal(result.totalHours, 4);
+    assert.equal(context.parseCardMetrics('(1,5) [2,75]').hours, 2.75);
+});
+
+test('updates presentation and totals after comma decimal edits', () => {
+    const env = setup();
+    const column = env.list();
+    const card = env.element('card-name', '(1,5) Tarefa [2,75]');
+    column.append(card);
+    env.change();
+    assert.equal(env.badge(column), '🧮 1.5 pts  ⏳ 2.75 h');
+    assert.equal(column.querySelector('.trello-card-clean-title').textContent, 'Tarefa');
+    card.textContent = '(2,5) Tarefa [1.25]';
+    env.change();
+    assert.equal(env.badge(column), '🧮 2.5 pts  ⏳ 1.25 h');
+});
+
+test('ignores malformed decimal notation', () => {
+    const { context } = setup();
+    assert.equal(context.parseCardMetrics('(1,2.3) [2,]').hasMetrics, false);
+});
+
 test('updates after edits, removal, and moving cards', () => {
     const { element, list, change, badge } = setup();
     const first = list();

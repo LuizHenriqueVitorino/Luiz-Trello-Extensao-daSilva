@@ -6,6 +6,13 @@ The format follows a simplified version of Keep a Changelog
 and adheres to Semantic Versioning.
 
 ---
+## [Unreleased]
+
+### Added
+- Support for comma decimal values in points and worked hours, such as `(1,5)` and `[2,75]`.
+
+---
+
 ## [1.2.0] - 2026-02-03
 
 ### Added

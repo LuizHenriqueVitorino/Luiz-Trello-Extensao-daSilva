@@ -1,14 +1,18 @@
 const METRIC_PATTERNS = {
-    points: /\((\d+(?:\.\d+)?)\)/,
-    hours: /\[(\d+(?:\.\d+)?)\]/
+    points: /\((\d+(?:[.,]\d+)?)\)/,
+    hours: /\[(\d+(?:[.,]\d+)?)\]/
 };
+
+function metricNumber(value) {
+    return Number(value.replace(',', '.'));
+}
 
 function parseCardMetrics(text) {
     const points = text.match(METRIC_PATTERNS.points);
     const hours = text.match(METRIC_PATTERNS.hours);
     return {
-        points: points ? Number(points[1]) : 0,
-        hours: hours ? Number(hours[1]) : 0,
+        points: points ? metricNumber(points[1]) : 0,
+        hours: hours ? metricNumber(hours[1]) : 0,
         hasMetrics: Boolean(points || hours)
     };
 }
@@ -23,12 +27,12 @@ function calculatePointsAndHours(cardTexts) {
         const points = text.match(METRIC_PATTERNS.points);
         const hours = text.match(METRIC_PATTERNS.hours);
         if (points) {
-            totalPoints += Number(points[1]);
-            pointsDecimals = Math.max(pointsDecimals, (points[1].split('.')[1] || '').length);
+            totalPoints += metricNumber(points[1]);
+            pointsDecimals = Math.max(pointsDecimals, (points[1].split(/[.,]/)[1] || '').length);
         }
         if (hours) {
-            totalHours += Number(hours[1]);
-            hoursDecimals = Math.max(hoursDecimals, (hours[1].split('.')[1] || '').length);
+            totalHours += metricNumber(hours[1]);
+            hoursDecimals = Math.max(hoursDecimals, (hours[1].split(/[.,]/)[1] || '').length);
         }
     }
 
