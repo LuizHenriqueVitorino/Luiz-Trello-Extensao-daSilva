@@ -6,10 +6,13 @@ The format follows a simplified version of Keep a Changelog
 and adheres to Semantic Versioning.
 
 ---
-## [Unreleased]
+## [1.3.0] - 2026-12-21
 
 ### Added
 - Support for comma decimal values in points and worked hours, such as `(1,5)` and `[2,75]`.
+
+### Fixed
+- Refresh card metrics and column totals after editing card titles without reloading Trello.
 
 ---
 
